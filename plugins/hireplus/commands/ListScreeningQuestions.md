@@ -15,7 +15,6 @@ List the stored SCREENING questions for the candidate given in: $ARGUMENTS
 3. Present the result:
    - No sets → say none exist and offer to generate one with the platform's
      `generate_screening_questions` (see the `generate-screening-questions` skill).
-   - A set with `questions_generated: null` → generation is still running; offer to poll
-     `get_workflow_status`.
    - Otherwise render each set (newest first) as a numbered list: the question, then its
-     `key_points` as sub-bullets. Include the set's `question_id` and creation time.
+     `key_points`, `red_flags`, and `follow_ups` as sub-bullets. Include the set's
+     `question_id`, difficulty, and creation time.

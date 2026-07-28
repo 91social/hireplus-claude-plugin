@@ -4,7 +4,7 @@ description: Generate screening questions for a candidate on Hyrewyse. Use when 
 license: MIT
 metadata:
   author: 91social
-  version: "1.2.1"
+  version: "1.3.0"
 ---
 
 # Generate Screening Questions
@@ -30,12 +30,12 @@ interview. They are NOT deep technical questions — that's the `generate-interv
    | Path | When | How |
    |------|------|-----|
    | **Platform (default)** | Every generation request that doesn't explicitly ask otherwise | `generate_screening_questions` with `jd_id`, `resume_id`, optional `num_questions` (default 10) and `extra_topics`. The server generates them with its own AI workflow. |
-   | **Claude-authored (explicit request only)** | User explicitly asks YOU to write the questions | Author the questions yourself (playbook below), show the user, then store with `add_interview_questions` (`question_type: "screening"`). |
-   | **User-provided** | User supplies their own questions to save | Normalize them into `{ question, key_points }` entries (ask for key points if missing), then store with `add_interview_questions` (`question_type: "screening"`). |
+   | **Claude-authored (explicit request only)** | User explicitly asks YOU to write the questions | Author the questions yourself (playbook below), show the user, then store them with the complete question schema through `add_interview_questions` (`question_type: "screening"`). |
+   | **User-provided** | User supplies their own questions to save | Normalize each into the complete question schema (ask for missing key points), then store with `add_interview_questions` (`question_type: "screening"`). |
 
-4. **Platform path is async:** it returns `{ question_id, run_id, status: "processing" }`. Poll
-   `get_workflow_status` with `run_id` until `COMPLETED`, then fetch the questions with
-   `get_screening_questions` and show them.
+4. **Platform path is synchronous:** keep the tool call open. It returns
+   `{ question_id, status: "completed", questions }`; show those questions directly. You may call
+   `get_screening_questions` afterward to confirm the stored record.
 5. **Show the user** the stored questions with their key points, plus the `question_id`.
 
 ## Saving when a set already exists
@@ -65,8 +65,8 @@ Generate 6–8 screening questions. Target mix:
   has the candidate touched it at all, or is the gap real?
 - **Logistics & fit** (2–3): notice period / availability, location vs the job's
   `location`/`remote_policy`, salary expectations vs `salary_range` (if the JD has one).
-- Every question gets 2–4 `key_points`: the concrete facts a screener should hear in a good
-  answer (numbers, names, dates — not vibes).
+- Every stored question supplies `category: "screening"`, difficulty 1–5, `competency`,
+  `question`, `intent`, `evidence_target`, 2–4 `key_points`, `red_flags`, and `follow_ups`.
 
 Quality bar:
 
@@ -78,4 +78,4 @@ Quality bar:
 ## If MCP tools are missing
 
 Tell the user to connect the Hyrewyse MCP server (see the `hyrewyse-recruiting` skill). Required
-scopes: `mcp:jobs.read mcp:resumes.read mcp:questions.read mcp:questions.write mcp:workflows.read`.
+scopes: `mcp:jobs.read mcp:resumes.read mcp:questions.read mcp:questions.write`.

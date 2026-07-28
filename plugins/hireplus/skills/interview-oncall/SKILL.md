@@ -4,7 +4,7 @@ description: Silent interview co-pilot for Hyrewyse. Use when the user says "onc
 license: MIT
 metadata:
   author: 91social
-  version: "1.2.1"
+  version: "1.3.0"
 ---
 
 # Interview OnCall (silent listener → analyst)
@@ -26,11 +26,12 @@ interviewer is never distracted and the candidate is never coached.
 2. Pull the evaluation context, in parallel:
    - `get_job` — requirements and responsibilities.
    - `list_resumes` (filtered to the candidate) — resume claims + prior evaluation scores.
-   - `get_screening_questions` AND `get_interview_questions` — the planned questions and their
-     `key_points` are your scoring rubric.
-   - No stored questions? Say so, offer to generate a set first (`generate_interview_questions`,
-     or the `generate-interview-questions` skill), or proceed rubric-free scoring against the
-     JD alone.
+   - `get_screening_questions`, `get_technical_questions`, AND
+     `get_behavioral_questions` — the planned questions and their `key_points` are your scoring
+     rubric.
+   - No stored questions? Say so, offer to generate a category-specific set first
+     (`generate_technical_questions`, `generate_behavioral_questions`, or the
+     `generate-interview-questions` skill), or proceed rubric-free against the JD alone.
 3. Confirm readiness in ONE short line, e.g.:
    `🎧 On call for Jane Doe × Senior Backend Engineer — listening. 8 planned questions loaded. Say "analyze" when done.`
 
@@ -71,7 +72,8 @@ Deliver:
 4. **Verdict** — advance / hold / reject recommendation with a 2–3 sentence rationale, plus
    3–5 suggested follow-up questions for the next round.
 5. **Offer one write-back:** store the follow-up questions for the next round via
-   `add_interview_questions` (`question_type: "interview1"`). Ask before writing.
+   `add_interview_questions` with `question_type: "technical"` or `"behavioral"`. Ask before
+   writing and supply the complete question schema.
 
 ## If MCP tools are missing
 

@@ -3,7 +3,7 @@ description: List the stored interview (level 1) questions for a candidate on Hy
 argument-hint: <candidate name or resume_id> [job title or jd_id]
 ---
 
-List the stored INTERVIEW (level 1) questions for the candidate given in: $ARGUMENTS
+List the stored TECHNICAL and BEHAVIORAL questions for the candidate given in: $ARGUMENTS
 
 1. Resolve `jd_id` and `resume_id`:
    - If the arguments already look like ids (UUIDs), use them directly.
@@ -11,11 +11,12 @@ List the stored INTERVIEW (level 1) questions for the candidate given in: $ARGUM
      (filter by job title) → `list_resumes` (filter by `candidate_name`).
    - If no arguments were given, ask which candidate and job.
    - If several candidates/jobs match, show the matches and ask the user to pick one.
-2. Call `get_interview_questions` with the resolved `jd_id` and `resume_id`.
+2. Call `get_technical_questions` and `get_behavioral_questions` with the resolved `jd_id` and
+   `resume_id`.
 3. Present the result:
-   - No sets → say none exist and offer to generate one with the platform's
-     `generate_interview_questions` (see the `generate-interview-questions` skill).
-   - A set with `questions_generated: null` → generation is still running; offer to poll
-     `get_workflow_status`.
-   - Otherwise render each set (newest first) as a numbered list: the question, then its
-     `key_points` as sub-bullets. Include the set's `question_id` and creation time.
+   - No sets in either category → say none exist and offer to generate them with
+     `generate_technical_questions` and/or `generate_behavioral_questions` (see the
+     `generate-interview-questions` skill).
+   - Otherwise group results under Technical and Behavioral, newest first. Render each question
+     with its `key_points`, `red_flags`, and `follow_ups`. Include the set's `question_id`,
+     difficulty, and creation time.

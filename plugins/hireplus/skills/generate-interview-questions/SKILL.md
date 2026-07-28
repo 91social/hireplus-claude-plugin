@@ -1,16 +1,17 @@
 ---
 name: generate-interview-questions
-description: Generate round-1 interview questions for a candidate on Hyrewyse. Use when the user asks to "generate interview questions", "prepare the technical interview", "what should I ask this candidate in the interview", or wants deep technical/behavioral questions tailored to a specific candidate and job. Generation always uses the platform's AI (generate_interview_questions); Claude authors questions only when the user explicitly asks, and saving over an existing set prompts replace-or-merge.
+description: Generate technical or behavioral interview questions for a candidate on Hyrewyse. Use when the user asks to "generate interview questions", "prepare the technical interview", "what should I ask this candidate in the interview", or wants deep technical/behavioral questions tailored to a specific candidate and job. Generation uses the platform's category-specific AI tools by default; Claude authors questions only when explicitly requested.
 license: MIT
 metadata:
   author: 91social
-  version: "1.2.1"
+  version: "1.3.0"
 ---
 
 # Generate Interview Questions
 
-Interview questions (`question_type: "interview1"`) are the **deep evaluation round**: technical
-depth, problem-solving, and behavioral evidence, asked by an interviewer who knows the domain.
+Interview questions use `question_type: "technical"` or `"behavioral"` and form the **deep
+evaluation round**: technical depth, problem-solving, and behavioral evidence, asked by an
+interviewer who knows the domain.
 For the quick recruiter phone-screen instead, use the `generate-screening-questions` skill.
 
 ## Flow
@@ -20,9 +21,9 @@ For the quick recruiter phone-screen instead, use the `generate-screening-questi
      `candidate_name`). Ambiguous matches → show them and ask.
 2. **Check prior rounds:**
    - `get_screening_questions` — don't re-ask what the screen already covered; build on it.
-   - `get_interview_questions` — if a set already exists, show it before doing anything else.
-     For the platform path, confirm the user wants a fresh set generated; for a set you are
-     about to store yourself, follow
+   - `get_technical_questions` and `get_behavioral_questions` — inspect the categories the user
+     wants. If a matching set exists, show it before doing anything else. For the platform path,
+     confirm the user wants a fresh set; for a set you are about to store yourself, follow
      [Saving when a set already exists](#saving-when-a-set-already-exists).
 3. **Pick the generation path.** The platform tool is the ONLY default. Never author questions
    yourself unless the user explicitly asks you to (e.g. "you write them", "don't use the
@@ -31,20 +32,20 @@ For the quick recruiter phone-screen instead, use the `generate-screening-questi
 
    | Path | When | How |
    |------|------|-----|
-   | **Platform (default)** | Every generation request that doesn't explicitly ask otherwise | `generate_interview_questions` with `jd_id`, `resume_id`, optional `num_questions` (default 10). The server generates technical Level-1 questions with its own AI workflow. |
-   | **Claude-authored (explicit request only)** | User explicitly asks YOU to write the questions | Author the questions yourself (playbook below), show the user, then store with `add_interview_questions` (`question_type: "interview1"`). |
-   | **User-provided** | User supplies their own questions to save | Normalize them into `{ question, key_points }` entries (ask for key points if missing), then store with `add_interview_questions` (`question_type: "interview1"`). |
+   | **Platform (default)** | Every generation request that doesn't explicitly ask otherwise | Use `generate_technical_questions` and/or `generate_behavioral_questions` with `jd_id`, `resume_id`, and optional difficulty/progression/count/topics. If no category was named, generate technical questions and ask whether a behavioral set is also wanted. |
+   | **Claude-authored (explicit request only)** | User explicitly asks YOU to write the questions | Author the questions yourself (playbook below), show the user, then store each category with `add_interview_questions` using `question_type: "technical"` or `"behavioral"`. |
+   | **User-provided** | User supplies their own questions to save | Normalize each into the complete question schema, split by category, then store each category separately with `add_interview_questions`. |
 
-4. **Platform path is async:** it returns `{ question_id, run_id, status: "processing" }`. Poll
-   `get_workflow_status` with `run_id` until `COMPLETED`, then fetch the questions with
-   `get_interview_questions` and show them.
+4. **Platform path is synchronous:** each generation tool returns
+   `{ question_id, status: "completed", questions }`. Show the returned questions directly; use
+   the corresponding `get_*_questions` tool only to confirm stored history.
 5. **Show the user** the stored set, with key points and the `question_id`.
 
 ## Saving when a set already exists
 
 Applies whenever YOU are about to store questions with `add_interview_questions` (user-provided
-or explicitly Claude-authored) and `get_interview_questions` shows an existing set. Never decide
-silently — show the latest existing set and ask the user:
+or explicitly Claude-authored) and the matching category getter shows an existing set. Never
+decide silently — show the latest existing set and ask the user:
 
 - **Replace** — store only the new questions as a new set. It becomes the newest set, which is
   what readers (the list commands, `interview-oncall`) use. The API has no delete, so older sets
@@ -70,8 +71,8 @@ Generate 8–10 questions anchored in THIS candidate's background — never gene
 - **Role-responsibility scenarios** (2–3): turn the JD's `responsibilities` into concrete
   "how would you…" scenarios at this company's scale.
 - **Behavioral** (1–2): conflict, ownership, mentorship — matched to the seniority the JD asks for.
-- Every question gets 2–4 `key_points`: what a strong answer contains — specific techniques,
-  trade-offs named, honest limits acknowledged.
+- Every stored question supplies its `category`, difficulty 1–5, `competency`, `question`,
+  `intent`, `evidence_target`, 2–4 `key_points`, `red_flags`, and `follow_ups`.
 
 Quality bar:
 
@@ -83,4 +84,4 @@ Quality bar:
 ## If MCP tools are missing
 
 Tell the user to connect the Hyrewyse MCP server (see the `hyrewyse-recruiting` skill). Required
-scopes: `mcp:jobs.read mcp:resumes.read mcp:questions.read mcp:questions.write mcp:workflows.read`.
+scopes: `mcp:jobs.read mcp:resumes.read mcp:questions.read mcp:questions.write`.

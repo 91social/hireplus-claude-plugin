@@ -4,10 +4,11 @@ A [Claude Code plugin](https://code.claude.com/docs/en/plugins) that connects Cl
 **Hyrewyse / HirePlus** recruitment platform. Installing it does two things in one step:
 
 1. **Wires up the MCP server** — Claude connects to the platform's OAuth-protected MCP server and
-   gains its recruiting tools (`list_jobs`, `get_job`, `create_job`, `list_resumes`, `create_resume`,
-   `upload_resume`, `get_screening_questions`, `get_interview_questions`,
-   `generate_screening_questions`, `generate_interview_questions`, `add_interview_questions`,
-   `get_workflow_status`).
+   gains its recruiting tools (`list_jobs`, `get_job`, `create_job`, `search_recruitment`,
+   `list_resumes`, `get_resume`, `create_resume`, `upload_resume`,
+   `get_screening_questions`, `get_technical_questions`, `get_behavioral_questions`,
+   `generate_screening_questions`, `generate_technical_questions`,
+   `generate_behavioral_questions`, and `add_interview_questions`).
 2. **Installs the recruiting skills and commands:**
    - `hyrewyse-recruiting` — the core playbook: teaches Claude *how* to use the tools well,
      especially the "client-side intelligence" write tools where Claude extracts the structured
@@ -72,7 +73,7 @@ connect**. No client id, no callback port, no `mcp-remote` bridge, and no Node.j
   "mcpServers": {
     "hyrewyse": {
       "type": "http",
-      "url": "https://hireplus-5ie3l.ondigitalocean.app/mcp"
+      "url": "https://hireplus.91social.net/mcp"
     }
   }
 }
@@ -86,7 +87,7 @@ Equivalent to adding it by hand with:
 
 ```shell
 claude mcp add --transport http hyrewyse \
-  https://hireplus-5ie3l.ondigitalocean.app/mcp
+  https://hireplus.91social.net/mcp
 ```
 
 ## Server-side prerequisite (one-time, platform operators)
@@ -95,15 +96,14 @@ With Dynamic Client Registration the backend onboards clients itself — there i
 allow-list to maintain**. Two things must be in place on the deployed backend:
 
 1. The `mcp_oauth_clients` table migration is applied (where DCR stores self-registered clients).
-2. The public origin is set correctly. In **DigitalOcean App Platform → Settings → Environment
-   Variables**:
+2. The public origin is set correctly in the platform's production environment:
 
    ```bash
-   APP_URL=https://hireplus-5ie3l.ondigitalocean.app
+   MCP_PUBLIC_BASE_URL=https://hireplus.91social.net
    ```
 
-- `APP_URL` must be the exact public origin (`MCP_PUBLIC_BASE_URL=${APP_URL}`). If it's empty the
-  server audience-binds tokens to `localhost` and Claude gets a 401 / audience mismatch.
+- `MCP_PUBLIC_BASE_URL` must be the exact public origin. The production server refuses to start
+  when it is missing rather than audience-binding tokens to localhost.
 - `MCP_OAUTH_CLIENTS` is now **optional** — DCR registers clients dynamically. Set it only if you
   also want a fixed, pre-registered client id (e.g. for a script or a non-DCR client).
 - Redeploy after applying the migration or changing env vars.

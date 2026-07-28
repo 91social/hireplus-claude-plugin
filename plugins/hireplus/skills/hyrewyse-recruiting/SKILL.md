@@ -4,7 +4,7 @@ description: Drive the Hyrewyse recruitment platform through its MCP server. Use
 license: MIT
 metadata:
   author: 91social
-  version: "1.2.1"
+  version: "1.3.0"
   repository: https://github.com/91social/hyrewyseplatform
 ---
 
@@ -23,8 +23,8 @@ Use it when the user asks to:
 - Add a **candidate resume** to a job, with or without an evaluation score.
 - **Score / evaluate** a candidate against a job.
 - Generate **interview questions** for a candidate.
-- Browse jobs or candidates (`list_jobs`, `get_job`, `list_resumes`).
-- Check the status of an async upload (`get_workflow_status`).
+- Browse jobs or candidates (`list_jobs`, `get_job`, `list_resumes`, `get_resume`,
+  `search_recruitment`).
 
 If the Hyrewyse MCP tools are not connected, tell the user to connect the Hyrewyse MCP server first
 (see [Connecting](#connecting-scopes--auth)).
@@ -36,7 +36,7 @@ Hyrewyse has **two write paths**. Pick deliberately:
 | You have… | Use | Who extracts / scores |
 |-----------|-----|-----------------------|
 | The JD / resume **text** (or you can read it) | `create_job`, `create_resume`, `add_interview_questions` | **YOU** — read the text, produce the structured fields + scores, submit them. Stored immediately. |
-| A raw **file** (PDF/DOCX bytes) you can't read here | `upload_resume` | **The server** — runs async Mastra extraction + evaluation. You then poll `get_workflow_status`. |
+| A raw **file** (PDF/DOCX bytes) you can't read here | `upload_resume` | **The server** — runs AI SDK extraction + evaluation and returns the completed result in the same call. |
 
 For the client-side tools, the server **trusts and stores** the structured payload you send. There is
 no server-side LLM cleanup. So the quality of the JD fields, the parsed resume, and the candidate
@@ -54,10 +54,12 @@ Reads:
 |------|-------|---------|
 | `list_jobs` | `mcp:jobs.read` | List JDs, with filters (`company`, `job_title`, `location`, `status`) + pagination. |
 | `get_job` | `mcp:jobs.read` | Fetch one JD (with its `extracted_info`) by `jd_id`. |
-| `list_resumes` | `mcp:resumes.read` | List candidates for a JD (with scores), filter by `candidate_name`, `email`, `hiring_status`. |
+| `search_recruitment` | `mcp:jobs.read` | Search job and resume records. |
+| `list_resumes` | `mcp:resumes.read` | List candidates for a JD (with scores), filter by `candidate_name` and `hiring_status`. |
+| `get_resume` | `mcp:resumes.read` | Fetch one candidate and evaluation by `jd_id` and `resume_id`. |
 | `get_screening_questions` | `mcp:questions.read` | Fetch stored screening questions (with `key_points`) for a candidate. |
-| `get_interview_questions` | `mcp:questions.read` | Fetch stored interview (level 1) questions (with `key_points`) for a candidate. |
-| `get_workflow_status` | `mcp:workflows.read` | Status of an async run (`run_id`) started by `upload_resume` or the `generate_*_questions` tools. |
+| `get_technical_questions` | `mcp:questions.read` | Fetch stored technical questions for a candidate. |
+| `get_behavioral_questions` | `mcp:questions.read` | Fetch stored behavioral questions for a candidate. |
 
 Writes — client-side intelligence (you supply structured data):
 
@@ -67,13 +69,14 @@ Writes — client-side intelligence (you supply structured data):
 | `create_resume` | `mcp:resumes.write` | `jd_id` + `raw_text` + `extracted_info` (parsed resume) + `evaluation` (your scoring). |
 | `add_interview_questions` | `mcp:questions.write` | `jd_id` + `resume_id` + `questions[]` (each with `key_points`). |
 
-Writes — server-side intelligence (the platform's own AI does the work, async):
+Writes — server-side intelligence (the platform's own AI completes the work before returning):
 
 | Tool | Scope | You supply |
 |------|-------|------------|
-| `upload_resume` | `mcp:resumes.write` | `jd_id` + `filename` + `content_base64`. Returns `status: "processing"`. |
-| `generate_screening_questions` | `mcp:questions.write` | `jd_id` + `resume_id` (+ `num_questions`, `extra_topics`). Returns `run_id` to poll. |
-| `generate_interview_questions` | `mcp:questions.write` | `jd_id` + `resume_id` (+ `num_questions`). Returns `run_id` to poll. |
+| `upload_resume` | `mcp:resumes.write` | `jd_id` + `filename` + `base64` (+ `content_type`). Returns completed/skipped resume results. |
+| `generate_screening_questions` | `mcp:questions.write` | `jd_id` + `resume_id` (+ difficulty/progression/count/topics). |
+| `generate_technical_questions` | `mcp:questions.write` | `jd_id` + `resume_id` (+ difficulty/progression/count/topics). |
+| `generate_behavioral_questions` | `mcp:questions.write` | `jd_id` + `resume_id` (+ difficulty/progression/count/topics). |
 
 Full field-by-field schemas and copy-paste JSON examples are in
 [references/tool-reference.md](references/tool-reference.md). Read it before your first write call.
@@ -91,14 +94,15 @@ create_job ──► (per candidate) create_resume ──► add_interview_quest
 2. **Add each candidate.** Read the resume. Extract the candidate fields. Then **evaluate the
    candidate against the JD** — produce the 0–100 scores, `skills_matched` / `key_skills_missing`,
    a `final_recommendation`, and a short `evaluation_summary`. Call `create_resume`. Keep `resume_id`.
-3. **Generate questions.** Default to the platform's own generation (`generate_screening_questions`
-   / `generate_interview_questions`, async — poll `get_workflow_status`). Author questions
-   yourself and store with `add_interview_questions` (`question_type` `"screening"` or
-   `"interview1"`) ONLY when the user explicitly asks you to write them; also use
+3. **Generate questions.** Default to the platform's own synchronous generation
+   (`generate_screening_questions`, `generate_technical_questions`, or
+   `generate_behavioral_questions`). Author questions yourself and store with
+   `add_interview_questions` (`question_type` `"screening"`, `"technical"`, or
+   `"behavioral"`) ONLY when the user explicitly asks you to write them; also use
    `add_interview_questions` to save questions the user provides. Before storing a set yourself,
-   check `get_screening_questions` / `get_interview_questions` — if a set already exists, ask the
-   user whether to **replace** it (store the new set; newest wins) or **merge** (combine with the
-   latest set, dedupe, store as one new set). The dedicated `generate-screening-questions` and
+   check the matching `get_*_questions` tool — if a set already exists, ask the user whether to
+   **replace** it (store the new set; newest wins) or **merge** (combine with the latest set,
+   dedupe, store as one new set). The dedicated `generate-screening-questions` and
    `generate-interview-questions` skills carry the full playbooks; `interview-oncall` uses the
    stored questions as a live-interview rubric.
 
@@ -131,10 +135,9 @@ create_job ──► (per candidate) create_resume ──► add_interview_quest
 
 Only when you cannot read the file yourself:
 
-1. `upload_resume` with base64 bytes → returns `{ resume_id, status: "processing" }`.
-2. The server extracts + scores asynchronously. The resume is **not** in `list_resumes` until it
-   finishes (that list shows only `completed`).
-3. Poll `get_workflow_status` with the run id to know when it's done.
+1. Call `upload_resume` with `jd_id`, `filename`, `base64`, and the optional `content_type`.
+2. Keep the MCP request open while the server extracts, evaluates, and persists the candidate.
+3. Treat either `{ status: "completed" }` or `{ status: "skipped" }` as a terminal success.
 
 ## Connecting (scopes & auth)
 
@@ -142,8 +145,7 @@ The Hyrewyse MCP server is an OAuth 2.1 resource server. Connect it in your MCP 
 your Hyrewyse email + password on the consent page. Request only the scopes you need:
 
 - Browsing only → `mcp:jobs.read mcp:resumes.read`
-- Full recruiting flow → `mcp:jobs.read mcp:jobs.write mcp:resumes.read mcp:resumes.write mcp:questions.read mcp:questions.write mcp:workflows.read`
-- (`mcp:workflows.read` is needed to poll `upload_resume` and `generate_*_questions` runs)
+- Full recruiting flow → `mcp:jobs.read mcp:jobs.write mcp:resumes.read mcp:resumes.write mcp:questions.read mcp:questions.write`
 
 A `403 insufficient_scope` means your token lacks the scope for that tool — re-authorize with the
 scope named in the `WWW-Authenticate` header. A `401` means the access token is missing/expired —
