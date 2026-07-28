@@ -1,0 +1,9 @@
+{
+  "name": "hireplus-claude-plugin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "contract:check": "node scripts/validate-platform-contract.mjs",
+    "check": "node scripts/validate-platform-contract.mjs"
+  }
+}

@@ -116,6 +116,11 @@ Push changes to this repo, then users run:
 /plugin marketplace update 91social
 ```
 
+Before publishing, run `npm run check` and `claude plugin validate plugins/hireplus --strict`.
+The contract check validates the configured MCP endpoint and documented tool names against
+`contracts/hyrewyse-integration.v2.json`; update that snapshot only with the corresponding
+platform contract change.
+
 ## License
 
 MIT

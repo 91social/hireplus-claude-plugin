@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractVersion": "2.0.0",
+  "rest": {
+    "basePath": "/api/v1",
+    "authentication": "firebase-id-token",
+    "operations": {
+      "listJobs": {
+        "method": "GET",
+        "path": "/jobs"
+      },
+      "uploadResumes": {
+        "method": "POST",
+        "path": "/jobs/{jd_id}/resumes/upload",
+        "requestContentType": "multipart/form-data",
+        "responseContentType": "text/event-stream"
+      }
+    },
+    "operationStream": {
+      "eventTypes": [
+        "started",
+        "progress",
+        "partial",
+        "entity_completed",
+        "persisted",
+        "heartbeat",
+        "retrying",
+        "succeeded",
+        "failed"
+      ],
+      "terminalEventTypes": [
+        "succeeded",
+        "failed"
+      ],
+      "phases": [
+        "uploading",
+        "parsing",
+        "extracting",
+        "evaluating",
+        "generating",
+        "transcribing",
+        "analyzing",
+        "saving"
+      ]
+    }
+  },
+  "mcp": {
+    "path": "/mcp",
+    "productionUrl": "https://hireplus.91social.net/mcp",
+    "localUrl": "http://localhost:8000/mcp",
+    "transport": "streamable-http",
+    "authentication": "oauth-2.1-pkce",
+    "tools": [
+      {
+        "name": "list_jobs",
+        "scope": "mcp:jobs.read"
+      },
+      {
+        "name": "get_job",
+        "scope": "mcp:jobs.read"
+      },
+      {
+        "name": "create_job",
+        "scope": "mcp:jobs.write"
+      },
+      {
+        "name": "search_recruitment",
+        "scope": "mcp:jobs.read"
+      },
+      {
+        "name": "list_resumes",
+        "scope": "mcp:resumes.read"
+      },
+      {
+        "name": "get_resume",
+        "scope": "mcp:resumes.read"
+      },
+      {
+        "name": "upload_resume",
+        "scope": "mcp:resumes.write"
+      },
+      {
+        "name": "create_resume",
+        "scope": "mcp:resumes.write"
+      },
+      {
+        "name": "get_screening_questions",
+        "scope": "mcp:questions.read"
+      },
+      {
+        "name": "get_technical_questions",
+        "scope": "mcp:questions.read"
+      },
+      {
+        "name": "get_behavioral_questions",
+        "scope": "mcp:questions.read"
+      },
+      {
+        "name": "generate_screening_questions",
+        "scope": "mcp:questions.write"
+      },
+      {
+        "name": "generate_technical_questions",
+        "scope": "mcp:questions.write"
+      },
+      {
+        "name": "generate_behavioral_questions",
+        "scope": "mcp:questions.write"
+      },
+      {
+        "name": "add_interview_questions",
+        "scope": "mcp:questions.write"
+      }
+    ]
+  },
+  "clients": {
+    "chromeExtension": {
+      "repository": "91social/naukri-plugin",
+      "defaultApiBaseUrl": "https://hireplus.91social.net/api/v1"
+    },
+    "claudePlugin": {
+      "repository": "91social/hireplus-claude-plugin",
+      "serverName": "hyrewyse"
+    }
+  },
+  "releaseOrder": [
+    "Deploy a backward-compatible platform contract and verify OAuth metadata.",
+    "Release the Chrome extension contract snapshot if the REST or SSE contract changed.",
+    "Release the MCP client plugin after the production MCP endpoint passes OAuth smoke tests.",
+    "Remove compatibility aliases only after all clients have adopted the new contract."
+  ]
+}
