@@ -116,10 +116,29 @@ Push changes to this repo, then users run:
 /plugin marketplace update 91social
 ```
 
-Before publishing, run `npm run check` and `claude plugin validate plugins/hireplus --strict`.
-The contract check validates the configured MCP endpoint and documented tool names against
-`contracts/hyrewyse-integration.v2.json`; update that snapshot only with the corresponding
-platform contract change.
+Before publishing, run:
+
+```shell
+npm run check
+claude plugin validate plugins/hireplus --strict
+```
+
+The strict contract check validates the exact production MCP endpoint, requires one unique
+tool-to-scope row for each of the 15 MCP tools, and scans all plugin Markdown for removed workflow
+tools and scopes. It rejects missing, extra, duplicate, or incorrectly scoped documentation rows.
+
+When the platform repository is available locally, also compare this repository's snapshot with
+the canonical platform JSON:
+
+```shell
+npm run contract:check -- --canonical ../hyrewyseplatform/contracts/hyrewyse-integration.v2.json
+```
+
+That comparison checks both canonical JSON semantics and exact normalized text. CRLF and LF are
+treated alike, but key order, indentation, and other formatting must remain an exact copy so the
+snapshots cannot drift silently. Update `contracts/hyrewyse-integration.v2.json` only with the
+corresponding canonical platform contract change. GitHub Actions runs `npm run check` on every pull
+request and push.
 
 ## License
 

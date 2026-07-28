@@ -13,6 +13,7 @@
         "method": "POST",
         "path": "/jobs/{jd_id}/resumes/upload",
         "requestContentType": "multipart/form-data",
+        "fileField": "files",
         "responseContentType": "text/event-stream"
       }
     },

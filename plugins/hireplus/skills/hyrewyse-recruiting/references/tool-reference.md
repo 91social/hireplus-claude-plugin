@@ -300,13 +300,26 @@ Returns `{ "question_id": "<uuid>", "status": "completed" }`.
 
 ## OAuth scope map
 
-| Scope | Tools |
+This table is intentionally one row per concrete MCP tool. Keep it synchronized with
+`contracts/hyrewyse-integration.v2.json`; the contract check rejects missing, extra, duplicate, or
+incorrectly scoped rows.
+
+| Tool | Required scope |
 |---|---|
-| `mcp:jobs.read` | `list_jobs`, `get_job`, `search_recruitment` |
-| `mcp:jobs.write` | `create_job` |
-| `mcp:resumes.read` | `list_resumes`, `get_resume` |
-| `mcp:resumes.write` | `create_resume`, `upload_resume` |
-| `mcp:questions.read` | all three `get_<category>_questions` tools |
-| `mcp:questions.write` | all three `generate_<category>_questions` tools and `add_interview_questions` |
+| `list_jobs` | `mcp:jobs.read` |
+| `get_job` | `mcp:jobs.read` |
+| `create_job` | `mcp:jobs.write` |
+| `search_recruitment` | `mcp:jobs.read` |
+| `list_resumes` | `mcp:resumes.read` |
+| `get_resume` | `mcp:resumes.read` |
+| `upload_resume` | `mcp:resumes.write` |
+| `create_resume` | `mcp:resumes.write` |
+| `get_screening_questions` | `mcp:questions.read` |
+| `get_technical_questions` | `mcp:questions.read` |
+| `get_behavioral_questions` | `mcp:questions.read` |
+| `generate_screening_questions` | `mcp:questions.write` |
+| `generate_technical_questions` | `mcp:questions.write` |
+| `generate_behavioral_questions` | `mcp:questions.write` |
+| `add_interview_questions` | `mcp:questions.write` |
 
 The migrated server has no workflow scope or workflow-status tool.
